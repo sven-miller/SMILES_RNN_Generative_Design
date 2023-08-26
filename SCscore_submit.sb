@@ -1,0 +1,27 @@
+#!/bin/bash
+#SBATCH --job-name="SCs"
+#SBATCH --output="SCscore.%j.out"
+#SBATCH --partition=shared
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=16
+#SBATCH --mem=64G 
+#SBATCH --account=was138
+#SBATCH --export=ALL
+#SBATCH -t 40:00:00
+
+#  Environment
+module purge
+module load slurm
+module load cpu/0.15.4 gcc/10.2.0
+module load anaconda3/2020.11
+echo "Checking conda location..."
+which conda
+
+. $ANACONDA3HOME/etc/profile.d/conda.sh
+conda deactivate
+conda activate RNN
+
+
+# SCscore
+python rnn_scripts/calc_scscore.py -smiles ZINC/samples.smi
+
