@@ -23,5 +23,4 @@ conda activate RNN
 
 
 # Selection
-python rnn_scripts/dominated_selection.py -input_smi ZINC/samples.smi -input_2D ZINC/samples_2D.csv -input_3D ZINC/samples_3D.csv -input_QED ZINC/samples_QED.csv -input_SCscore ZINC/samples_SCscore.csv -output_csv ZINC/samples_final.csv -output_smi ZINC/samples_final.smi
-
+python rnn_scripts/dominated_selection_3_criteria.py -input_smi ZINC/samples.smi -input_3D ZINC/samples_3D.csv -input_QED ZINC/samples_QED.csv -input_SCscore ZINC/samples_SCscore.csv -output_csv ZINC/samples_final.csv -output_smi ZINC/samples_final.smi

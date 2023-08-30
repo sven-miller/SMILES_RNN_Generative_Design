@@ -1,0 +1,3 @@
+[submodule "RNNGenerator"]
+	path = RNNGenerator
+	url = https://github.com/aclyde11/RNNGenerator
