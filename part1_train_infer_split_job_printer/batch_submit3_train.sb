@@ -1,0 +1,30 @@
+#!/bin/bash
+#SBATCH --job-name="part1"
+#SBATCH --output="train_infer_split.%j.out"
+#SBATCH --partition=gpu
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=10
+#SBATCH --mem=96Gb 
+#SBATCH --account=was138
+#SBATCH --export=ALL
+#SBATCH --gpus=4
+#SBATCH -t 40:00:00
+
+#  Environment
+module purge
+module load slurm
+module load cpu/0.15.4 gcc/10.2.0
+module load anaconda3/2020.11
+echo "Checking conda location..."
+which conda
+
+. $ANACONDA3HOME/etc/profile.d/conda.sh
+conda deactivate
+conda activate /home/millers7/.conda/envs/RNN
+export OE_LICENSE=/home/tjagraham/software/openeye_lic/oe_license.txt
+
+CUDA_VISIBLE_DEVICES=0 bash train_infer_split_Forskolin.sb & 
+CUDA_VISIBLE_DEVICES=1 bash train_infer_split_Fusicoccin.sb &
+CUDA_VISIBLE_DEVICES=2 bash train_infer_split_Garsubellin.sb &
+CUDA_VISIBLE_DEVICES=3 bash train_infer_split_Gibberellin_A3.sb &
+wait
