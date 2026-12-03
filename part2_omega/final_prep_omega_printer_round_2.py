@@ -2,19 +2,19 @@ import os
 import glob
 
 # Define the input directory where your queries are located
-input_directory = "/home/millers7/projects/NP_templates/"
+input_directory = "<PATH>/<TARGET>"
 
 # Define the submit template
 submit_template = """#!/bin/bash
 #SBATCH --job-name="part2"
-#SBATCH --output="omega_round_2.%j.%N.out"
+#SBATCH --output="omega_<ROUND_x>.%j.%N.out"
 #SBATCH --partition=shared
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --mem=1G 
-#SBATCH --account=was136
+#SBATCH --account=<ACCOUNT>
 #SBATCH --export=ALL
-#SBATCH -t 12:00:00
+#SBATCH -t 24:00:00
 
 #  Environment
 module purge
@@ -28,7 +28,7 @@ which conda
 conda deactivate
 conda activate RNN
 
-export OE_LICENSE=/home/tjagraham/software/openeye_lic/oe_license.txt
+export OE_LICENSE=<PATH>/oe_license.txt
 
 # Start of job commands
 """
@@ -47,7 +47,7 @@ for i, input_file in enumerate(input_files):
 
 # Create a job file for each combination of input file and confs file
 for job_name in job_names:
-    confs_directory = f"/home/millers7/projects/{job_name}/round_2/omega/"
+    confs_directory = f"<PATH>/{job_name}/ROUND_x/omega/"
     confs_files = glob.glob(os.path.join(confs_directory, '*.smi'))
 
     for i, confs_file in enumerate(confs_files):
@@ -66,9 +66,9 @@ for job_name in job_names:
         job_file_name = f"{job_name}_omega_job_{i + 1}.sb"
 
         # Define the command template with input and output paths
-        command_template1 = f"python /home/millers7/scripts/getreasonabletautomers.py /home/millers7/projects/{job_name}/round_2/omega/{smiles_name} /home/millers7/projects/{job_name}/round_2/omega/{tautomer_output_name}"
-        command_template2 = f"python /home/millers7/scripts/setreasonablechargestate.py /home/millers7/projects/{job_name}/round_2/omega/{tautomer_output_name} /home/millers7/projects/{job_name}/round_2/omega/{fixpka_output_name}"
-        command_template3 = f"/home/millers7/projects/openeye/bin/oeomega fastrocs -in /home/millers7/projects/{job_name}/round_2/omega/{fixpka_output_name} -out /scratch/millers7/job_${{SLURM_JOBID}}/{omega_output_name} -prefix /scratch/millers7/job_${{SLURM_JOBID}}/{prefix_name} -commentEnergy -warts -maxconfs 10 -flipper true -flipper_warts true -flipper_maxcenters 3 && cp /scratch/millers7/job_${{SLURM_JOBID}}/{omega_output_name} /home/millers7/projects/{job_name}/round_2/omega/{omega_output_name} && cp /scratch/millers7/job_${{SLURM_JOBID}}/{rpt_name} /home/millers7/projects/{job_name}/round_2/omega/{rpt_name} && cp /scratch/millers7/job_${{SLURM_JOBID}}/{log_name} /home/millers7/projects/{job_name}/round_2/omega/{log_name}"
+        command_template1 = f"python ~/Generative_modeling/part2_omega/getreasonabletautomers.py <PATH>/{job_name}/<ROUND_x>/omega/{smiles_name} <PATH>/{job_name}/<ROUND_x>/omega/{tautomer_output_name}"
+        command_template2 = f"python ~/Generative_modeling/part2_omega/setreasonablechargestate.py <PATH>/{job_name}/<ROUND_x>/omega/{tautomer_output_name} <PATH>/{job_name}/<ROUND_x>/omega/{fixpka_output_name}"
+        command_template3 = f"~/Generative_modeling/openeye/bin/oeomega fastrocs -in <PATH>/{job_name}/<ROUND_x>/omega/{fixpka_output_name} -out <PATH>/{omega_output_name} -prefix <PATH>/{prefix_name} -commentEnergy -warts -maxconfs 10 -flipper true -flipper_warts true -flipper_maxcentersi 3" 
         
         # Create the job file content
         job_file_content = submit_template + "\n" + command_template1 + "\n" + command_template2 + "\n" + command_template3

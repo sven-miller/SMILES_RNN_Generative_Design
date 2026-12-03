@@ -2,7 +2,7 @@
 RNNGenerator is cloned from https://github.com/aclyde11/RNNGenerator
 
 Check this:  Allocation.access-ci.org
-Path: /expanse/lustre/projects/was136/millers7/
+Path: /expanse/lustre/projects/<ACCOUNT>/millers7/
 Create a link: $ln -s [path] [name] #creates link to other directory
 
 -Install conda
@@ -23,11 +23,10 @@ $tar -xzf download
 -install RDKit
 conda install -c conda-forge rdkit
 
-https://github.com/aclyde11/RNNGenerator.git
+git clone git@github.com:sven-miller/Generative_modeling.git 
 
 PyRosetta 
-
-https://www.pyrosetta.org/downloads
+#obtain license/agreement here:https://www.pyrosetta.org/downloads
     • Use Eastcoast mirror
     • PyRosetta4.MinSizeRel.python38.linux.wheel/
     • Copy most recent link
@@ -36,108 +35,66 @@ wget --user=pose --password=foldtree https://graylab.jhu.edu/download/PyRosetta4
 
 pip install pyrosetta-2023.27+release.e3ce6ea-cp38-cp38-linux_x86_64.whl
 
--Get Grigorii’s ZINC data
-cp -r /home/johnk/projects/RNN/ZINC/out.txt .
-$ cp -r /home/johnk/projects/RNN/ZINC/vocab.txt .
-$ cp -r /home/johnk/projects/RNN/ZINC/training_log.csv .
-$ cp -r /home/johnk/projects/RNN/ZINC/autosave.model.pt .
+### Gupta parent model architecture
 
-Got to interactive mode
-(put this in .bashrc)
-alias development="srun --partition=gpu-debug --pty --account=was136 --ntasks-per-node=10 --nodes=1 --mem=96G --gpus=1 -t 00:30:00 --wait=0 --export=ALL /bin/bash"
+~/model/Gupta_model_architecture.py
 
-alias devcpu="srun --partition=debug --pty --account=was138 --ntasks-per-node=10 --nodes=1 --mem=96G -t 00:30:00 --wait=0 --export=ALL /bin/bash"
+### Parent model retrained on ZINC subset (used in manuscript)
+Copy these files into new project directory
+~/Generative_modeling/ZINC_training/autosave.model.pt
+~/Generative_modeling/ZINC_training/vocab.txt
+(reference logs)
+log.txt
+training_log.csv`
 
-$development #gets you to interactive mode for testing out GPU
-$devcpu #gets you to interactive mode for testing CPU stuff
+### Create reference directories
+1) <PATH>/<TARGET> directory should contain *.sdf or *.mol2 template for ROCS screening
+2) <PATH>/<SMILES_bank> directory should contain *.smi template for 2D comparison during parse (optional)
 
-Used Grigorii’s version of RNNGenerator that was already on expanse                          
-
+### Initial Inference
 (Making new molecules based off ZINC database)
+$cd ~/Generative_modeling/initial_inference/
+$python initial_inference_split.py
+$sbatch batch_inference.sb #update job names with <TARGET> names 
+$cd ..
 
-$ python RNNGenerator/infer.py -i ZINC/ --logdir ZINC/ -n 1000000 --batch_size 10000 -vr -o ZINC/samples.smi --maxlen 150 >> ZINC/infer.log 
+### -i [input_folder with trained model and vocabulary]  -n [how many SMILES strings you want to generate] -batch_size [How many SMILES strings to generate during each ROUND*depends on memory*] -vr [validate using RDKit] -o [output file name for final SMILES that validated via RDKit] –maxlen [length of SMILES strings 400+MW at this setting] >> [where any log information is stored as a file]
 
-### -i [input_folder with trained model and vocabulary]  -n [how many SMILES strings you want TO generate] -batch_size [How many SMILES strings to generate during each ROUND*depends on memory*] -vr [validate using RDKit] -o [output file name for final SMILES that validated via RDKit] –maxlen [length of SMILES strings 400+MW at this setting] >> [where any log information is stored as a file]
+### Part2 Conformer Generation
+$cd part2_omega
+$python final_prep_omega_printer_round_2.py #update paths/accounts/etc.
+$for i in *.sb; do echo 'sbatch '$i''; done > omega_submit.sh
+$bash omega_submit.sh
+$cd ..
 
-cp -r /home/johnk/projects/RNN/rnn_scripts .
+### Part3 ROCS Screening
+$cd part3_fROCS_job_printer
+$python final_rocs_only_screen_printer_no_header.py #update paths/accounts/etc.
+$sbatch batch_submit.sb #update job names with <TARGET> names
+$cd ..
 
+### Part4 Parse and Select
+$cd part4_parse_analysis_prep_job_printer
+$python final_parse_analyze_printer.py #update paths/accounts/etc.
+- default is 3D, QED, SCscore selection, can change dominated_selection_3_criteria.py to dominated_selection.py in printer which includes 2D selection 
+-update printer to include: 
+command_template_x = "python rnn_scripts/2d_fp.py -database <PATH>/ROUND_x/samples.smi -queries <PATH>/SMILES_bank/<TARGET>.smi 
+$for i in *.sb; do echo 'sbatch '$i''; done > parse_submit.sh
+$bash parse_submit.sh
+$cd ..
 
-### These are the scripts for selection of compounds for transfer learning
+### Restart the process
 
-2d_fp.py ##calculates 2D similarity between generated compounds and template query
-
-python rnn_scripts/2d_fp.py -database ZINC/samples.smi -queries taxol.smi 
-
-## ZINC/samples.smi was generated in the previous step using RNNGenerator
-##can also specify multiple queries 
-## Taxol.smi had name at end of SMILES string 
+### Part1 Retrain, Infer, Split
+$cd ~/Generative_modeling/part1_train_infer_split_job_printer/ #update paths/accounts/etc.
+$python initial_inference_split.py
+$sbatch batch_inference.sb #update job names with <TARGET> names
+$cd ..
 
  
-### update rnn_scripts/openeye_runner.py 
-Path to /home/millers7/projects/openeye/bin/omega2
-Also, changed -flipper_maxcenters 3 ##used to be 6
-
-rocs_cmds = get_fastrocs_cmds("/home/millers7/projects/taxol.mol2", [f.replace(".smi", ".oez") for f in files])
-
-python rnn_scripts/openeye_runner.py -smiles ZINC/samples.smi -n_bathches 64 -prefix ZINC/omega/
-
-**Full submit is in omega.slurm
-Sbatch omega.slurm
-#Check Queue
-squeue -A was136
-
-##submitting a job (here is a template)
-cp /home/johnk/projects/RNN/t0001_10.slurm .  
-
-##Only used 1k SMILES for test batch
-python rnn_scripts/openeye_runner.py -smiles ZINC/samples.smi -n_bathches 64 -prefix ZINC/omega/
-
-python rnn_scripts/fastrocs_parser.py -alignments ZINC/omega/*__*.csv -output ZINC/samples_3d.csv
-
-#QED
-python rnn_scripts/calc_qed.py -smiles ZINC/samples.smi
-
-#calculate SCscore
-python rnn_scripts/calc_scscore.py -smiles ZINC/samples.smi
-
-#extract confs from oeb.gz files 
+### Extract confs from oeb.gz files from ROCS screen reference CSV file 
 python confs_extractor.py -csv ZINC/samples_3d.csv -oeb-gz-dir ZINC/omega/ -outdir ZINC/confs
-** could make this faster by trimming samples_3D.csv using the “True” filter from samples_final.csv
+** could make this faster by trimming samples_3D.csv using the “True” filter from samples_final.csv or limiting the number of desired compounds
 
-Need to write a command printer
-python minimizer/minimizer.py -ligand-mol2 ZINC/confs/Mol_41_1_119.mol2 -protein-pdb 1jff.pdb -flexible-radii 10 -minimized-output ZINC/mini_1/Mol_41_1_119_1jff.pdb
-
-###access the CPU cluster and calculate time for minimizations
-sbatch minimization.slurm
-
-Next is to trim (be liberal on first couple rounds, will easily converge otherwise)
-THEN, rerun vocab.py on “hits” SMILES
-
-**** NOW RESTART THE PROCESS****
-
--Check similarity (all by all tanimoto) *finger print analysis?
-#Randomly pick 100 and compare (bootstrap 10x)
-
-[NOTES:
-python train.py -i mosesrun/ -b 1024 --logdir mosesrun/ -e 10
-#create new folder for new model
-*2nd round SMILES
-*vocab
-*autosave.model.pt
-#Convert SMILES to numeric representation 
-python model/vocab.py -i mosesrun/smiles.txt -o mosesrun --maxlen 318 --permute_smiles 5 --start -p 8 # use eight threads ]
-
-
-##WORK FLOW###
-mkdir round1
-head -n 1000 first_samples.txt > round1/topscores.smi
-cp mosesrun/model.autosave.pt round1/.
-cp mosesrun/vocab.txt  round1/.
-
-#convert to numeric rep.
-python model/vocab.py -i mosesrun/smiles.txt -o mosesrun --maxlen 318 --permute_smiles 5 --start -p 8 # use eight threads
-
-#training
-python train.py -i mosesrun/ -b 1024 --logdir mosesrun/ -e 10
-
+Rosetta Minization and I_sc filtering instrutions can be found here: https://github.com/sven-miller/Enamine_library_parameterization
 

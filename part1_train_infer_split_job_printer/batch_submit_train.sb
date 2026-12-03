@@ -5,7 +5,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=10
 #SBATCH --mem=96Gb 
-#SBATCH --account=was138
+#SBATCH --account=<ACCOUNT>
 #SBATCH --export=ALL
 #SBATCH --gpus=4
 #SBATCH -t 40:00:00
@@ -20,11 +20,11 @@ which conda
 
 . $ANACONDA3HOME/etc/profile.d/conda.sh
 conda deactivate
-conda activate /home/millers7/.conda/envs/RNN
-export OE_LICENSE=/home/tjagraham/software/openeye_lic/oe_license.txt
+conda activate RNN
+export OE_LICENSE=<PATH>/oe_license.txt
 
-CUDA_VISIBLE_DEVICES=0 bash train_infer_split_Aconine.sb & 
-CUDA_VISIBLE_DEVICES=1 bash train_infer_split_Artesunate.sb &
-CUDA_VISIBLE_DEVICES=2 bash train_infer_split_Ceratamine.sb &
-CUDA_VISIBLE_DEVICES=3 bash train_infer_split_Chaetoglobosin_E.sb &
+CUDA_VISIBLE_DEVICES=0 bash train_infer_split_<TARGET1>.sb & 
+CUDA_VISIBLE_DEVICES=1 bash train_infer_split_<TARGET2>.sb &
+CUDA_VISIBLE_DEVICES=2 bash train_infer_split_<TARGET3>.sb &
+CUDA_VISIBLE_DEVICES=3 bash train_infer_split_<TARGET4>.sb &
 wait

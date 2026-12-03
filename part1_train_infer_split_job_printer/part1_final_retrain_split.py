@@ -2,8 +2,8 @@ import os
 import glob
 
 # Define the input directory where your queries are located
-input_directory = "/home/millers7/projects/NP_templates/"
-confs_directory = "/home/millers7/projects/Taxol/10_confs/ZINC/omega_fastrocs_library/"
+input_directory = "<PATH>/templates/"
+confs_directory = "<PATH>/<TARGET>/<ROUND_x>/omega/"
 
 # Define the submit template
 submit_template = ""
@@ -22,7 +22,7 @@ for i, input_file in enumerate(input_files):
     output_name = os.path.splitext(input_file_name)[0]
         
     # Define the command template with input and output paths
-    command_template = f"python /home/millers7/projects/RNNGenerator/train.py -i /home/millers7/projects/{output_name}/round_1_update/ --logdir /home/millers7/projects/{output_name}/round_1_update/ -b 1024 -e 10 --ct --maxlen 150 >> /home/millers7/projects/{output_name}/round_1_update/train.log && python /home/millers7/projects/RNNGenerator/infer.py -i /home/millers7/projects/{output_name}/round_1_update/ --logdir /home/millers7/projects/{output_name}/round_1_update/ -n 5000000 --batch_size 10000 -vr -o /home/millers7/projects/{output_name}/round_1_update/samples.smi --maxlen 150 >> /home/millers7/projects/{output_name}/round_1_update/infer.log && mkdir /home/millers7/projects/{output_name}/round_1_update/omega/ && python /home/millers7/projects/rnn_scripts/openeye_job_splitter.py -smiles /home/millers7/projects/{output_name}/round_1_update/samples.smi -n_batches 128 -prefix  /home/millers7/projects/{output_name}/round_1_update/omega/"
+    command_template = f"python <PATH>/RNNGenerator/train.py -i <PATH>/{output_name}/<ROUND_x>/ --logdir //<PATH>/{output_name}/<ROUND_x>/ -b 1024 -e 10 --ct --maxlen 150 >> <PATH>/{output_name}/<ROUND_x>/train.log && python <PATH>/RNNGenerator/infer.py -i <PATH>/{output_name}/<ROUND_x>/ --logdir <PATH>/{output_name}/<ROUND_x>/ -n 5000000 --batch_size 10000 -vr -o <PATH>/{output_name}/<ROUND_x>/samples.smi --maxlen 150 >> <PATH>/{output_name}/<ROUND_x>/infer.log && mkdir <PATH>/{output_name}/<ROUND_x>/omega/ && python <PATH>/rnn_scripts/openeye_job_splitter.py -smiles /<PATH>//{output_name}/<ROUND_x>/samples.smi -n_batches 128 -prefix  <PATH>/{output_name}/<ROUND_x>/omega/"
 
     command = command_template
     job_file_content += command + "\n"

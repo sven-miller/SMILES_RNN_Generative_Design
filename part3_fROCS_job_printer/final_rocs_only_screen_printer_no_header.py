@@ -2,7 +2,7 @@ import os
 import glob
 
 # Define the input directory where your queries are located
-input_directory = "/home/millers7/projects/NP_templates/"
+input_directory = "<PATH>/<TARGET>/"
 
 # Define the submit template
 submit_template = ""
@@ -17,11 +17,11 @@ for i, input_file in enumerate(input_files):
     input_file_name = os.path.basename(input_file)
     job_name= os.path.splitext(os.path.basename(input_file_name))[0]
     job_file_name = f"rocs_{job_name}.sb"
-    command_template1 = f"mkdir /home/millers7/projects/{job_name}/round_2/rocs"
+    command_template1 = f"mkdir <PATH>/{job_name}/ROUND_x/rocs"
     job_file_content = submit_template + command_template1 + "\n" 
 
     # Filter confs_files to include only .oeb files
-    confs_directory = f"/home/millers7/projects/{job_name}/round_2/omega/"
+    confs_directory = f"<PATH>/{job_name}/ROUND_x/omega/"
     confs_files = glob.glob(os.path.join(confs_directory, '*'))
     oeb_files = [confs_file for confs_file in confs_files if confs_file.endswith('.oeb')]
 
@@ -32,7 +32,7 @@ for i, input_file in enumerate(input_files):
         output_name = os.path.splitext(os.path.basename(input_file_name))[0]
         
         # Define the command template with input and output paths
-        command_template2 = f"python /home/millers7/projects/rnn_scripts/fastrocs.py -queries {input_file} -database {confs_file} -prefix /home/millers7/projects/{output_name}/round_2/rocs"
+        command_template2 = f"python ~/Generative_modeling/rnn_scripts/fastrocs.py -queries {input_file} -database {confs_file} -prefix <PATH>/{output_name}/ROUND_x/rocs"
 
 
         command = command_template2 

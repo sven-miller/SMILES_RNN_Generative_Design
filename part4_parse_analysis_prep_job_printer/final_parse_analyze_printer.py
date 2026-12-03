@@ -2,8 +2,8 @@ import os
 import glob
 
 # Define the input directory where your queries are located
-input_directory = "/home/millers7/projects/NP_templates/"
-confs_directory = "/home/millers7/projects/Taxol/10_confs/ZINC/omega_fastrocs_library/"
+input_directory = "<PATH>/<TARGET>"
+confs_directory = "<PATH>/ROUND_x/omega/"
 
 # Define the submit template
 submit_template = """#!/bin/bash
@@ -13,7 +13,7 @@ submit_template = """#!/bin/bash
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --mem=8G 
-#SBATCH --account=was138
+#SBATCH --account=<ACCOUNT>
 #SBATCH --export=ALL
 #SBATCH -t 12:00:00
 
@@ -29,7 +29,7 @@ which conda
 conda deactivate
 conda activate RNN
 
-export OE_LICENSE=/home/tjagraham/software/openeye_lic/oe_license.txt
+export OE_LICENSE=<PATH>/oe_license.txt
 
 # Start of job commands
 """
@@ -48,16 +48,16 @@ for i, input_file in enumerate(input_files):
     output_name = os.path.splitext(input_file_name)[0]
 
     # Define the command template with input and output paths
-    command_template1 = f"python /home/millers7/projects/rnn_scripts/fastrocs_parser.py -alignments /home/millers7/projects/{output_name}/round_1_update/rocs/*__oeomega.csv -output /home/millers7/projects/{output_name}/round_1_update/samples_3D.csv"
-    command_template2 = f"python /home/millers7/projects/rnn_scripts/calc_scscore.py -smiles /home/millers7/projects/{output_name}/round_1_update/samples.smi"
+    command_template1 = f"python ~/Generative_modeling/rnn_scripts/fastrocs_parser.py -alignments <PATH>/{output_name}/ROUND_x/rocs/*__oeomega.csv -output <PATH>/{output_name}/ROUND_x/samples_3D.csv"
+    command_template2 = f"python ~/Generative_modeling/rnn_scripts/calc_scscore.py -smiles <PATH>/{output_name}/ROUND_x/samples.smi"
 
-    command_template3 = f"python /home/millers7/projects/rnn_scripts/calc_qed.py -smiles /home/millers7/projects/{output_name}/round_1_update/samples.smi"
+    command_template3 = f"python ~/Generative_modeling/rnn_scripts/calc_qed.py -smiles <PATH>/{output_name}/ROUND_x/samples.smi"
 
 
-    command_template4 = f"python /home/millers7/projects/rnn_scripts/dominated_selection_3_criteria.py -input_smi /home/millers7/projects/{output_name}/round_1_update/samples.smi -input_3D /home/millers7/projects/{output_name}/round_1_update/samples_3D.csv -input_QED /home/millers7/projects/{output_name}/round_1_update/samples_QED.csv -input_SCscore /home/millers7/projects/{output_name}/round_1_update/samples_SCscore.csv -output_csv /home/millers7/projects/{output_name}/round_1_update/samples_final_no2D.csv -output_smi /home/millers7/projects/{output_name}/round_1_update/samples_final_no2D.smi"
-    command_template5 = f"mkdir /home/millers7/projects/{output_name}/round_2"
-    command_template6 = f"cp /home/millers7/projects/{output_name}/round_1_update/autosave.model.pt /home/millers7/projects/{output_name}/round_2/. && cp /home/millers7/projects/{output_name}/round_1_update/vocab.txt /home/millers7/projects/{output_name}/round_2/. && cp /home/millers7/projects/{output_name}/round_1_update/samples_final_no2D.smi /home/millers7/projects/{output_name}/round_2/train.smi"
-    command_template7 = f"python /home/millers7/projects/RNNGenerator/model/vocab.py -i /home/millers7/projects/{output_name}/round_2/train.smi -o /home/millers7/projects/{output_name}/round_2/ --maxlen 318 --permute_smiles 5 -p 8"
+    command_template4 = f"python ~/Generative_modeling/rnn_scripts/dominated_selection_3_criteria.py -input_smi <PATH>/{output_name}/ROUND_x/samples.smi -input_3D <PATH>/{output_name}/ROUND_x/samples_3D.csv -input_QED <PATH>/{output_name}/ROUND_x/samples_QED.csv -input_SCscore <PATH>/{output_name}/ROUND_x/samples_SCscore.csv -output_csv <PATH>/{output_name}/ROUND_x/samples_final_no2D.csv -output_smi <PATH>/{output_name}/ROUND_x/samples_final_no2D.smi"
+    command_template5 = f"mkdir <PATH>/{output_name}/ROUND_x+1"
+    command_template6 = f"cp <PATH>/{output_name}/ROUND_x/autosave.model.pt <PATH>/{output_name}/ROUND_x+1/. && cp <PATH>/{output_name}/ROUND_x/vocab.txt <PATH>/{output_name}/ROUND_x+1/. && cp <PATH>/{output_name}/ROUND_x/samples_final_no2D.smi <PATH>/{output_name}/ROUND_x+1/train.smi"
+    command_template7 = f"python <PATH>/RNNGenerator/model/vocab.py -i <PATH>/{output_name}/ROUND_x+1/train.smi -o <PATH>/{output_name}/ROUND_x+1/ --maxlen 318 --permute_smiles 5 -p 8"
 
 
     command = command_template1 +"\n" + command_template2 + "\n" + command_template3 + "\n" + command_template4 + "\n" + command_template5 + "\n" + command_template6 + "\n" + command_template7
